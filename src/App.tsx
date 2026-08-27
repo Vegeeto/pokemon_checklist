@@ -9,7 +9,7 @@ import { PokemonCard } from './components/PokemonCard';
 import { FilterBar } from './components/FilterBar';
 import { AdminModal } from './components/AdminModal';
 import { ErrorBoundary } from './components/ErrorBoundary';
-import { Loader2, Trophy, Star, Clover, Award, Sparkles, Search, Zap, Moon, Sun, Image as ImageIcon, ImageOff, Check } from 'lucide-react';
+import { Loader2, Trophy, Star, Clover, Award, Sparkles, Search, Zap, Moon, Sun, Image as ImageIcon, ImageOff, Check, X } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { clsx, type ClassValue } from 'clsx';
 import { twMerge } from 'tailwind-merge';
@@ -28,6 +28,7 @@ export default function App() {
   const [isAdminModalOpen, setIsAdminModalOpen] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [selectedIds, setSelectedIds] = useState<Set<number>>(new Set());
+  const [writeError, setWriteError] = useState<string | null>(null);
 
   // Filters
   const [search, setSearch] = useState('');
@@ -168,9 +169,31 @@ export default function App() {
     return filteredPokemon.slice(0, displayLimit);
   }, [filteredPokemon, displayLimit]);
 
+  /**
+   * Puts the checklist back the way it was and tells the user, so a write the
+   * server refused never leaves a tick on screen that was not saved.
+   */
+  const rollback = (snapshot: Record<string, UserPokemonData>, err: unknown, path: string) => {
+    setUserPokemonData(snapshot);
+    try {
+      handleFirestoreError(err, OperationType.WRITE, path);
+    } catch (wrapped) {
+      const message = wrapped instanceof Error ? wrapped.message : String(wrapped);
+      let detail = message;
+      try {
+        const parsed = JSON.parse(message);
+        if (parsed.error) detail = parsed.error;
+      } catch {
+        // Not a handleFirestoreError payload; use the raw message.
+      }
+      setWriteError(`Could not save your change: ${detail}`);
+    }
+  };
+
   const handleToggle = (pokemonId: number, field: keyof UserPokemonData) => {
     if (!user) return;
     const idStr = pokemonId.toString();
+    const previous = userPokemonData;
     const currentData = userPokemonData[idStr] || {
       normal: false, shiny: false, lucky: false, perfect: false, luckyShiny: false, maxLevel: false
     };
@@ -179,13 +202,14 @@ export default function App() {
 
     // Optimistic Update
     setUserPokemonData(prev => ({ ...prev, [idStr]: newData as any }));
+    setWriteError(null);
 
     const updateFirestore = async () => {
       try {
         const docRef = doc(db, 'users', user.uid, 'pokemon', idStr);
         await setDoc(docRef, newData);
       } catch (err) {
-        handleFirestoreError(err, OperationType.WRITE, `users/${user.uid}/pokemon/${idStr}`);
+        rollback(previous, err, `users/${user.uid}/pokemon/${idStr}`);
       }
     };
 
@@ -197,6 +221,7 @@ export default function App() {
 
     const idsToUpdate = Array.from(selectedIds);
     const now = serverTimestamp();
+    const previous = userPokemonData;
 
     // Optimistic Update
     setUserPokemonData(prev => {
@@ -210,20 +235,21 @@ export default function App() {
       });
       return next;
     });
+    setWriteError(null);
 
     // Firestore Update
     try {
       await Promise.all(idsToUpdate.map(async (id) => {
         const idStr = id.toString();
         const docRef = doc(db, 'users', user.uid, 'pokemon', idStr);
-        const currentData = userPokemonData[idStr] || {
+        const currentData = previous[idStr] || {
           normal: false, shiny: false, lucky: false, perfect: false, luckyShiny: false, maxLevel: false
         };
         await setDoc(docRef, { ...currentData, [field]: true, updatedAt: now });
       }));
       setSelectedIds(new Set());
     } catch (err) {
-      handleFirestoreError(err, OperationType.WRITE, `users/${user.uid}/pokemon/bulk`);
+      rollback(previous, err, `users/${user.uid}/pokemon/bulk`);
     }
   };
 
@@ -293,6 +319,22 @@ export default function App() {
           />
 
           <main className="max-w-7xl mx-auto px-6 py-8">
+            {writeError && (
+                <div
+                    role="alert"
+                    className="mb-6 flex items-center justify-between gap-4 p-4 rounded-2xl bg-red-500/10 border border-red-500/30 text-red-400"
+                >
+                  <p className="text-sm font-medium">{writeError}</p>
+                  <button
+                      onClick={() => setWriteError(null)}
+                      aria-label="Dismiss error"
+                      className="p-1 rounded-lg hover:bg-red-500/10 transition-colors cursor-pointer"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                </div>
+            )}
+
             {/* Stats Header */}
             <div className="grid grid-cols-2 md:grid-cols-5 gap-4 mb-10">
               {[
@@ -333,14 +375,14 @@ export default function App() {
                       {selectedIds.size > 0 ? (
                           <button
                               onClick={() => setSelectedIds(new Set())}
-                              className="text-xs font-bold text-red-400 hover:text-red-300 transition-colors uppercase tracking-wider"
+                              className="text-xs font-bold text-red-400 hover:text-red-300 transition-colors uppercase tracking-wider cursor-pointer"
                           >
                             Deselect All ({selectedIds.size})
                           </button>
                       ) : (
                           <button
                               onClick={selectAllVisible}
-                              className="text-xs font-bold text-emerald-400 hover:text-emerald-300 transition-colors uppercase tracking-wider"
+                              className="text-xs font-bold text-emerald-400 hover:text-emerald-300 transition-colors uppercase tracking-wider cursor-pointer"
                           >
                             Select All Visible
                           </button>
@@ -370,7 +412,7 @@ export default function App() {
                         <button
                             onClick={() => setDisplayLimit(prev => prev + paginationLimit)}
                             className={cn(
-                                "px-8 py-4 rounded-2xl font-bold text-sm uppercase tracking-widest transition-all shadow-lg active:scale-95",
+                                "px-8 py-4 rounded-2xl font-bold text-sm uppercase tracking-widest transition-all shadow-lg active:scale-95 cursor-pointer",
                                 darkMode
                                     ? "bg-slate-900 border border-white/10 text-emerald-400 hover:bg-slate-800 hover:border-emerald-500/30"
                                     : "bg-white border border-slate-200 text-emerald-600 hover:bg-slate-50 hover:border-emerald-500"
@@ -385,7 +427,7 @@ export default function App() {
                       <div className="flex flex-col items-center justify-center py-20 text-slate-500">
                         <Search className="w-16 h-16 mb-4 opacity-20" />
                         <p className="text-lg font-medium">No Pokémon found matching your filters.</p>
-                        <button onClick={clearFilters} className="mt-4 text-emerald-400 font-bold hover:underline">
+                        <button onClick={clearFilters} className="mt-4 text-emerald-400 font-bold hover:underline cursor-pointer">
                           Clear all filters
                         </button>
                       </div>
@@ -428,7 +470,7 @@ export default function App() {
                               onClick={() => handleBulkToggle(action.field as keyof UserPokemonData)}
                               title={`Mark all as ${action.label}`}
                               className={cn(
-                                  "p-3 rounded-xl text-white transition-all hover:scale-110 active:scale-90 shadow-lg",
+                                  "p-3 rounded-xl text-white transition-all hover:scale-110 active:scale-90 shadow-lg cursor-pointer",
                                   action.color
                               )}
                           >
@@ -439,9 +481,11 @@ export default function App() {
 
                     <button
                         onClick={() => setSelectedIds(new Set())}
-                        className="p-3 rounded-xl bg-slate-800 text-slate-400 hover:text-white transition-colors"
+                        title="Clear selection"
+                        aria-label="Clear selection"
+                        className="p-3 rounded-xl bg-slate-800 text-slate-400 hover:text-white transition-colors cursor-pointer"
                     >
-                      <Loader2 className="w-5 h-5 rotate-45" /> {/* Using Loader2 as a cross for now or Lucide X if available */}
+                      <X className="w-5 h-5" />
                     </button>
                   </div>
                 </motion.div>

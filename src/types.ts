@@ -43,7 +43,7 @@ export interface SyncHistory {
 export type Generation = 'Kanto' | 'Johto' | 'Hoenn' | 'Sinnoh' | 'Unova' | 'Kalos' | 'Alola' | 'Galar' | 'Paldea' | 'Future Generations';
 
 export const GENERATIONS: Generation[] = [
-  'Kanto', 'Johto', 'Hoenn', 'Sinnoh', 'Unova', 'Kalos', 'Alola', 'Galar', 'Paldea'
+  'Kanto', 'Johto', 'Hoenn', 'Sinnoh', 'Unova', 'Kalos', 'Alola', 'Galar', 'Paldea', 'Future Generations'
 ];
 
 export function getGenerationFromId(id: number): Generation {

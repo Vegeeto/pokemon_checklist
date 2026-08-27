@@ -106,6 +106,9 @@ export function AdminModal({ isOpen, onClose }: AdminModalProps) {
     }
   };
 
+  // progress.total is 0 until the PokeAPI index arrives; 0/0 would render NaN%.
+  const percentComplete = progress.total > 0 ? Math.round((progress.current / progress.total) * 100) : 0;
+
   if (!isOpen) return null;
 
   return (
@@ -144,13 +147,13 @@ export function AdminModal({ isOpen, onClose }: AdminModalProps) {
               <div className="space-y-4 py-4">
                 <div className="flex items-center justify-between text-sm">
                   <span className="text-slate-400 font-medium">Syncing with PokéAPI...</span>
-                  <span className="text-emerald-400 font-bold">{Math.round((progress.current / progress.total) * 100)}%</span>
+                  <span className="text-emerald-400 font-bold">{percentComplete}%</span>
                 </div>
                 <div className="w-full h-3 bg-slate-950 rounded-full overflow-hidden border border-white/5">
                   <motion.div
                     className="h-full bg-emerald-500 shadow-[0_0_15px_rgba(16,185,129,0.5)]"
                     initial={{ width: 0 }}
-                    animate={{ width: `${(progress.current / progress.total) * 100}%` }}
+                    animate={{ width: `${percentComplete}%` }}
                   />
                 </div>
                 <p className="text-center text-xs text-slate-500 font-mono">

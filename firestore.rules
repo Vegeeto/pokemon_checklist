@@ -94,11 +94,6 @@ service cloud.firestore {
                      hasOnlyAllowedFields(['normal', 'shiny', 'lucky', 'perfect', 'luckyShiny', 'maxLevel', 'updatedAt']);
     }
 
-    // Bulk operations
-    match /users/{userId}/pokemon/bulk {
-      allow write: if isOwner(userId);
-    }
-
     // Metadata
     match /meta/pokedex {
       allow read: if isAuthenticated();

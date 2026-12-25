@@ -1,202 +1,73 @@
-import React, { useState } from 'react';
-import { Search, Filter, X, ChevronDown, ChevronUp, Trophy, Star, Clover, Award, Sparkles, Zap } from 'lucide-react';
-import { Generation, GENERATIONS, UserPokemonData } from '../types';
+import { useState } from 'react';
+import { Filter, X } from 'lucide-react';
+import { NO_FILTERS, VARIANT_LABELS, VARIANTS, type Filters, type VariantFilter } from '../lib/model';
+import { VARIANT_STYLE } from './variants';
 
-interface FilterBarProps {
-  search: string;
-  setSearch: (s: string) => void;
-  fromId: string;
-  setFromId: (id: string) => void;
-  toId: string;
-  setToId: (id: string) => void;
-  generation: Generation | 'All';
-  setGeneration: (g: Generation | 'All') => void;
-  status: 'All' | 'Completed' | 'Incomplete';
-  setStatus: (s: 'All' | 'Completed' | 'Incomplete') => void;
-  variantFilters: Record<keyof Omit<UserPokemonData, 'updatedAt'>, 'all' | 'owned' | 'missing'>;
-  setVariantFilters: (v: any) => void;
-  onClear: () => void;
-  darkMode: boolean;
+const NEXT: Record<VariantFilter, VariantFilter> = { all: 'owned', owned: 'missing', missing: 'all' };
+const COLOR: Record<VariantFilter, string> = {
+  all: 'border-slate-300 text-slate-600 dark:border-white/15 dark:text-slate-400',
+  owned: 'border-emerald-500 bg-emerald-500/15 text-emerald-700 dark:text-emerald-300',
+  missing: 'border-red-500 bg-red-500/15 text-red-700 dark:text-red-300',
+};
+
+interface Props {
+  filters: Filters;
+  regions: string[];
+  onChange: (filters: Filters) => void;
 }
 
-export function FilterBar({
-  search, setSearch,
-  fromId, setFromId,
-  toId, setToId,
-  generation, setGeneration,
-  status, setStatus,
-  variantFilters, setVariantFilters,
-  onClear,
-  darkMode
-}: FilterBarProps) {
-  const [isExpanded, setIsExpanded] = useState(false);
-
-  const toggleVariantFilter = (field: keyof Omit<UserPokemonData, 'updatedAt'>) => {
-    const current = variantFilters[field];
-    const next = current === 'all' ? 'owned' : current === 'owned' ? 'missing' : 'all';
-    setVariantFilters((prev: any) => ({ ...prev, [field]: next }));
-  };
-
-  const variantIcons = [
-    { field: 'normal', icon: Trophy, label: 'Normal' },
-    { field: 'shiny', icon: Star, label: 'Shiny' },
-    { field: 'lucky', icon: Clover, label: 'Lucky' },
-    { field: 'perfect', icon: Award, label: 'Perfect' },
-    { field: 'luckyShiny', icon: Sparkles, label: 'L.Shiny' },
-    { field: 'maxLevel', icon: Zap, label: 'Max Lvl' },
-  ];
+export function FilterBar({ filters, regions, onChange }: Props) {
+  const [open, setOpen] = useState(false);
+  const set = (change: Partial<Filters>) => onChange({ ...filters, ...change });
 
   return (
-    <div className={`sticky top-[73px] z-40 backdrop-blur-md border-b p-4 shadow-xl transition-colors duration-300 ${
-      darkMode ? "bg-slate-950/90 border-white/10" : "bg-white/90 border-slate-200"
-    }`}>
-      <div className="max-w-7xl mx-auto flex flex-col gap-4">
-        {/* Mobile Header with Search and Toggle */}
-        <div className="flex items-center gap-4">
-          <div className="flex-1 relative group">
-            <Search className={`absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 transition-colors ${
-              darkMode ? "text-slate-500 group-focus-within:text-emerald-400" : "text-slate-400 group-focus-within:text-emerald-600"
-            }`} />
-            <input
-              type="text"
-              placeholder="Search Pokémon..."
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              className={`w-full pl-11 pr-4 py-2.5 border rounded-2xl text-sm transition-all focus:outline-none focus:ring-2 ${
-                darkMode 
-                  ? "bg-slate-900/50 border-white/10 text-white placeholder:text-slate-600 focus:ring-emerald-500/50 focus:border-emerald-500/50" 
-                  : "bg-slate-50 border-slate-200 text-slate-900 placeholder:text-slate-400 focus:ring-emerald-500/30 focus:border-emerald-500"
-              }`}
-            />
-          </div>
-          
-          <button
-            onClick={() => setIsExpanded(!isExpanded)}
-            className={`sm:hidden p-2.5 border rounded-2xl transition-all cursor-pointer ${
-              darkMode
-                ? "bg-slate-900/50 border-white/10 text-slate-400 hover:text-white"
-                : "bg-slate-50 border-slate-200 text-slate-500 hover:text-slate-900"
-            }`}
-          >
-            {isExpanded ? <ChevronUp className="w-5 h-5" /> : <Filter className="w-5 h-5" />}
-          </button>
-
-          <button
-            onClick={onClear}
-            className={`hidden sm:block p-2.5 border rounded-2xl transition-all cursor-pointer ${
-              darkMode
-                ? "bg-slate-900/50 border-white/10 text-slate-400 hover:text-white"
-                : "bg-slate-50 border-slate-200 text-slate-500 hover:text-slate-900"
-            }`}
-            title="Clear Filters"
-          >
-            <X className="w-5 h-5" />
-          </button>
-        </div>
-
-        {/* Filters Content - Collapsible on Mobile */}
-        <div className={`${isExpanded ? 'flex' : 'hidden'} sm:flex flex-wrap items-center gap-4`}>
-          {/* ID Range */}
-          <div className={`flex items-center gap-2 border rounded-2xl px-3 py-1 ${
-            darkMode ? "bg-slate-900/50 border-white/10" : "bg-slate-50 border-slate-200"
-          }`}>
-            <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">Dex</span>
-            <input
-              type="number"
-              placeholder="From"
-              value={fromId}
-              onChange={(e) => setFromId(e.target.value)}
-              className={`w-16 bg-transparent text-sm focus:outline-none text-center ${darkMode ? "text-white" : "text-slate-900"}`}
-            />
-            <span className="text-slate-700">/</span>
-            <input
-              type="number"
-              placeholder="To"
-              value={toId}
-              onChange={(e) => setToId(e.target.value)}
-              className={`w-16 bg-transparent text-sm focus:outline-none text-center ${darkMode ? "text-white" : "text-slate-900"}`}
-            />
-          </div>
-
-          {/* Generation */}
-          <div className="relative group flex-1 sm:flex-none">
-            <select
-              value={generation}
-              onChange={(e) => setGeneration(e.target.value as any)}
-              className={`w-full appearance-none pl-4 pr-10 py-2.5 border rounded-2xl text-sm transition-all cursor-pointer focus:outline-none focus:ring-2 ${
-                darkMode 
-                  ? "bg-slate-900/50 border-white/10 text-white focus:ring-emerald-500/50" 
-                  : "bg-slate-50 border-slate-200 text-slate-900 focus:ring-emerald-500/30"
-              }`}
-            >
-              <option value="All">All Regions</option>
-              {GENERATIONS.map(g => (
-                <option key={g} value={g}>{g}</option>
-              ))}
-            </select>
-            <ChevronDown className="absolute right-4 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500 pointer-events-none" />
-          </div>
-
-          {/* Status */}
-          <div className="relative group flex-1 sm:flex-none">
-            <select
-              value={status}
-              onChange={(e) => setStatus(e.target.value as any)}
-              className={`w-full appearance-none pl-4 pr-10 py-2.5 border rounded-2xl text-sm transition-all cursor-pointer focus:outline-none focus:ring-2 ${
-                darkMode 
-                  ? "bg-slate-900/50 border-white/10 text-white focus:ring-emerald-500/50" 
-                  : "bg-slate-50 border-slate-200 text-slate-900 focus:ring-emerald-500/30"
-              }`}
-            >
-              <option value="All">All Status</option>
-              <option value="Completed">Completed</option>
-              <option value="Incomplete">Incomplete</option>
-            </select>
-            <ChevronDown className="absolute right-4 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500 pointer-events-none" />
-          </div>
-
-          <button
-            onClick={onClear}
-            className={`sm:hidden flex-1 py-2.5 border rounded-2xl text-sm font-bold transition-all cursor-pointer ${
-              darkMode
-                ? "bg-slate-900/50 border-white/10 text-slate-400 hover:text-white"
-                : "bg-slate-50 border-slate-200 text-slate-500 hover:text-slate-900"
-            }`}
-          >
-            Clear All Filters
-          </button>
-        </div>
-
-        {/* Variant Filters */}
-        <div className={`${isExpanded ? 'flex' : 'hidden'} sm:flex flex-wrap items-center gap-2 pt-2 border-t ${
-          darkMode ? "border-white/5" : "border-slate-200"
-        }`}>
-          <span className="text-[10px] font-bold text-slate-500 uppercase tracking-widest mr-2">Variants:</span>
-          <div className="flex flex-wrap gap-2">
-            {variantIcons.map(({ field, icon: Icon, label }) => {
-              const state = variantFilters[field as keyof typeof variantFilters];
-              return (
-                <button
-                  key={field}
-                  onClick={() => toggleVariantFilter(field as any)}
-                  className={`flex items-center gap-2 px-3 py-1.5 rounded-full text-[10px] font-bold uppercase tracking-wider transition-all border cursor-pointer ${
-                    state === 'all'
-                      ? darkMode
-                        ? 'bg-slate-900/30 border-white/5 text-slate-500 hover:border-white/20'
-                        : 'bg-slate-100 border-slate-200 text-slate-400 hover:border-slate-300'
-                      : state === 'owned'
-                        ? 'bg-emerald-500/20 border-emerald-500/50 text-emerald-400'
-                        : 'bg-red-500/20 border-red-500/50 text-red-400'
-                  }`}
-                >
-                  <Icon className="w-3 h-3" />
-                  {label}: {state === 'all' ? 'All' : state === 'owned' ? 'Owned' : 'Missing'}
-                </button>
-              );
-            })}
-          </div>
-        </div>
+    <section aria-label="Filters" className="space-y-3">
+      <div className="flex gap-2">
+        <input
+          type="search"
+          aria-label="Search"
+          placeholder="Name or number"
+          value={filters.search}
+          onChange={(e) => set({ search: e.target.value })}
+          className="field min-w-0 flex-1"
+        />
+        <button className="btn sm:hidden" aria-expanded={open} aria-label="More filters" onClick={() => setOpen(!open)}>
+          <Filter className="size-4" />
+        </button>
+        <button className="btn" onClick={() => onChange(NO_FILTERS)}>
+          <X className="size-4" /> Clear
+        </button>
       </div>
-    </div>
+      <div className={`${open ? 'flex' : 'hidden'} flex-wrap items-center gap-2 sm:flex`}>
+        <input type="number" min="1" aria-label="From number" placeholder="From" value={filters.fromId} onChange={(e) => set({ fromId: e.target.value })} className="field w-24" />
+        <input type="number" min="1" aria-label="To number" placeholder="To" value={filters.toId} onChange={(e) => set({ toId: e.target.value })} className="field w-24" />
+        <select aria-label="Generation" value={filters.region} onChange={(e) => set({ region: e.target.value })} className="field">
+          <option value="all">All generations</option>
+          {regions.map((r) => <option key={r}>{r}</option>)}
+        </select>
+        <select aria-label="Status" value={filters.status} onChange={(e) => set({ status: e.target.value as Filters['status'] })} className="field">
+          <option value="all">Any status</option>
+          <option value="complete">Complete</option>
+          <option value="incomplete">Incomplete</option>
+        </select>
+        <label className="flex items-center gap-2 px-2 text-sm">
+          <input type="checkbox" checked={filters.withNotes} onChange={(e) => set({ withNotes: e.target.checked })} className="accent-emerald-600" />
+          With notes
+        </label>
+        {VARIANTS.map((v) => {
+          const state = filters.variants[v] ?? 'all';
+          const Icon = VARIANT_STYLE[v].icon;
+          return (
+            <button
+              key={v}
+              onClick={() => set({ variants: { ...filters.variants, [v]: NEXT[state] } })}
+              className={`flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold ${COLOR[state]}`}
+            >
+              <Icon className="size-3.5" /> {VARIANT_LABELS[v]}: {state}
+            </button>
+          );
+        })}
+      </div>
+    </section>
   );
 }

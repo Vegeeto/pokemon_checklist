@@ -1,0 +1,1 @@
+{"name":"Pokémon Go Dex","short_name":"Dex","description":"Pokémon GO checklist","start_url":"/pokemon_checklist/","display":"standalone","background_color":"#020617","theme_color":"#020617","lang":"en","scope":"/pokemon_checklist/","icons":[{"src":"icon.svg","sizes":"any","type":"image/svg+xml","purpose":"any"}]}

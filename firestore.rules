@@ -34,6 +34,12 @@ service cloud.firestore {
     //   - maxLevel: bool
     //   - updatedAt: timestamp
     //
+    // Collection: users/{userId}/pokemonNotes (used by the pokemon-dex app)
+    // Document ID: pokemonId (string)
+    // Fields:
+    //   - text: string (required, 1 to 1000 characters)
+    //   - updatedAt: timestamp
+    //
     // Collection: meta
     // Document ID: pokedex
     // Fields:
@@ -92,6 +98,16 @@ service cloud.firestore {
       allow read: if isOwner(userId);
       allow write: if isOwner(userId) &&
                      hasOnlyAllowedFields(['normal', 'shiny', 'lucky', 'perfect', 'luckyShiny', 'maxLevel', 'updatedAt']);
+    }
+
+    // User notes on a pokemon
+    match /users/{userId}/pokemonNotes/{pokemonId} {
+      allow read, delete: if isOwner(userId);
+      allow create, update: if isOwner(userId) &&
+                     hasOnlyAllowedFields(['text', 'updatedAt']) &&
+                     request.resource.data.text is string &&
+                     request.resource.data.text.size() > 0 &&
+                     request.resource.data.text.size() <= 1000;
     }
 
     // Metadata

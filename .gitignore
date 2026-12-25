@@ -1,47 +1,10 @@
-# =========================================
-# Dependencies and build output
-# =========================================
 node_modules/
-build/
-out/
-.tmp/
-.cache/
-
-# =========================================
-# Vite, Webpack, and React-specific artifacts
-# =========================================
-.vite/
-.vitepress/
-.eslintcache
-.npm/
 coverage/
-
-# =========================================
-# Environment and config files (sensitive)
-# =========================================
 .env*
 !.env.example
-# =========================================
-# TypeScript build artifacts
-# =========================================
 *.tsbuildinfo
-
-# =========================================
-# Debug and lockfiles
-# =========================================
-npm-debug.log*
-yarn-debug.log*
-yarn-error.log*
-pnpm-debug.log*
-
-# =========================================
-# Local development files
-# =========================================
-.git/
-.gitignore
-.vscode/
-.idea/
-*.swp
-.DS_Store
-Thumbs.db
 *.log
+.idea/
+.vscode/
+.DS_Store
+# dist/ is committed on purpose: the deploy workflow publishes it as is.

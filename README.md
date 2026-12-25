@@ -1,23 +1,30 @@
-# Pokémon GO Checklist
+# Pokémon Go Dex
 
-A comprehensive web application to track your Pokémon collection in Pokémon GO.
+A client-side Pokémon GO checklist, with Google sign-in and data in Firestore.
 
-## Features
-- **Google Sign-In**: Securely log in with your Google account.
-- **Master Pokédex**: Access all Pokémon available in Pokémon GO (900+).
-- **Checklist Tracking**: Track Normal, Shiny, Lucky, Perfect, and Lucky Shiny variants for each Pokémon.
-- **Real-time Sync**: Your data is saved instantly to Firestore and synced across devices.
-- **Advanced Filtering**: Filter by name, Pokédex number, region/generation, and completion status.
-- **Admin Sync System**: Admins can sync the master Pokédex with PokéAPI to add new Pokémon.
-- **Responsive Design**: Mobile-first UI inspired by Pokémon GO's dark aesthetic.
+- **Cards** with six variants each, filters, and progress per generation.
+- **Bulk mode**: a compact grid to select several Pokémon and tick a variant for all of them.
+- **Tick a generation**: tick every Pokémon of a generation at once, with Undo.
+- **Notes**: optional text per Pokémon. They need the `pokemonNotes` rule in `firestore.rules` to be published; until then the note buttons are disabled.
+- **Sync Pokédex** (admins only): adds Pokémon that PokéAPI has and Firestore does not.
 
-## Tech Stack
-- **Frontend**: React, TypeScript, Tailwind CSS, Lucide Icons, Framer Motion.
-- **Backend**: Firebase Authentication, Cloud Firestore.
-- **Data Source**: PokéAPI.
+## Run
 
-## Setup
-1. Configure Firebase in the AI Studio settings.
-2. Add your Google Sign-In credentials in the Firebase Console.
-3. Set your email as an admin in the `isAdmin` function in `firestore.rules` (already done for the current user).
-4. Run the app and use the "Update Pokédex" button to populate the database.
+```sh
+cp .env.example .env   # fill in the Firebase values
+npm install
+npm run dev            # http://localhost:3100/pokemon_checklist/
+```
+
+## Test
+
+`npm test` runs the unit and interface tests. `npm run test:rules` runs the real reads and writes against the
+rules in `firestore.rules` (or `FIRESTORE_RULES`). It needs a Firestore emulator on
+`127.0.0.1:8085` (or `FIRESTORE_EMULATOR_HOST`), and never touches live data.
+
+## Deploy
+
+Run `npm run build`, commit `dist/`, and push to `main`. The GitHub workflow
+publishes `dist/` to the `gh-pages` branch. `VITE_BASE_URL` must match the repository name.
+
+`firestore.rules` is published by hand in the Firebase console, in the database named in `VITE_FIREBASE_DATABASE_ID`.
